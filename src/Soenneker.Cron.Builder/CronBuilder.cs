@@ -146,7 +146,32 @@ public sealed class CronBuilder : ICronBuilder
         if (_domMode == DomMode.Fixed && _dowMode != DowMode.Any)
             throw new InvalidOperationException("Specifying both day-of-month and day-of-week is not allowed; it can lead to ambiguous cron behavior.");
 
-        // Compute exact output length to allocate once.
+        if (!_hasSeconds && _domMode == DomMode.Any && _monthMode == MonthMode.Any && _dowMode == DowMode.Any)
+        {
+            if (_hourMode == HourMode.Any && _minuteMode == MinuteMode.Any)
+                return "* * * * *";
+
+            if (_minuteMode == MinuteMode.Fixed0 || (_minuteMode == MinuteMode.Fixed && _minute == 0))
+            {
+                if (_hourMode == HourMode.Any)
+                    return "0 * * * *";
+                if (_hourMode == HourMode.Fixed && _hour == 0)
+                    return "0 0 * * *";
+            }
+
+            if (_hourMode == HourMode.Fixed && _minuteMode == MinuteMode.Fixed)
+            {
+                int length = DigitLen(_minute) + DigitLen(_hour) + 7;
+                return string.Create(length, this, static (span, builder) =>
+                {
+                    int i = WriteField_Byte(span, builder._minute);
+                    span[i++] = ' ';
+                    i += WriteField_Byte(span[i..], builder._hour);
+                    " * * *".AsSpan().CopyTo(span[i..]);
+                });
+            }
+        }
+
         int fieldCount = _hasSeconds ? 6 : 5;
         int len = (fieldCount - 1); // spaces
 
