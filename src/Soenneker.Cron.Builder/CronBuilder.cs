@@ -151,6 +151,18 @@ public sealed class CronBuilder : ICronBuilder
             if (_hourMode == HourMode.Any && _minuteMode == MinuteMode.Any)
                 return "* * * * *";
 
+            if (_hourMode == HourMode.Any && _minuteMode == MinuteMode.Interval)
+            {
+                switch (_minute)
+                {
+                    case 1: return "*/1 * * * *";
+                    case 5: return "*/5 * * * *";
+                    case 10: return "*/10 * * * *";
+                    case 15: return "*/15 * * * *";
+                    case 30: return "*/30 * * * *";
+                }
+            }
+
             if (_minuteMode == MinuteMode.Fixed0 || (_minuteMode == MinuteMode.Fixed && _minute == 0))
             {
                 if (_hourMode == HourMode.Any)
